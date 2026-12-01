@@ -17,7 +17,7 @@ help: ## Show this help
 	@echo   make build           Build the Windows installer into dist/
 	@echo   make clean           Remove dist/
 	@echo   make reinstall       Delete node_modules and reinstall
-	@echo   make rebuild-native  Rebuild native modules (keytar) for Electron
+	@echo   make rebuild-native Rebuild native modules (keytar) for Electron
 	@echo   make electron-check  Verify the Electron binary is present
 	@echo   make audit           npm audit
 
