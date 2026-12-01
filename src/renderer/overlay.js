@@ -58,18 +58,72 @@ function movePointer(x, y) {
 
 // listning the movements from the main.js insted of the this function
 
+let pointerShown = false;
+let tooltipTimer = null;
+
+// First guidance of a goal: the pointer pops out of the pill logo and glides to the target.
+function revealPointer(x, y, text) {
+
+    const logo = document.getElementById("statusDot").getBoundingClientRect();
+
+    const startX = logo.left + logo.width / 2;
+    const startY = logo.top + logo.height / 2;
+
+    // place it under the pill (no animation), then let it fly out
+    pointer.style.transition = "none";
+    tooltip.style.transition = "none";
+
+    pointer.style.left = `${startX}px`;
+    pointer.style.top = `${startY}px`;
+    tooltip.style.left = `${x + 30}px`;
+    tooltip.style.top = `${y - 20}px`;
+
+    void pointer.offsetWidth; // flush styles
+
+    pointer.style.transition = "";
+    tooltip.style.transition = "";
+
+    pointer.classList.add("visible");
+    pointerShown = true;
+
+    movePointer(x, y);
+
+    // show the explanation once the pointer has arrived
+    clearTimeout(tooltipTimer);
+    tooltipTimer = setTimeout(() => {
+        tooltip.innerText = text;
+    }, 900);
+}
+
+function hidePointer() {
+
+    clearTimeout(tooltipTimer);
+
+    pointer.classList.remove("visible");
+    tooltip.innerText = "";
+
+    pointerShown = false;
+}
+
 window.electronAPI.onGuidanceUpdate((data) => {
 
-    movePointer(
-        data.x,
-        data.y
-    );
+    if (!pointerShown) {
 
-    updateTooltip(
-        data.x,
-        data.y,
-        data.explanation
-    );
+        revealPointer(data.x, data.y, data.explanation);
+
+    } else {
+
+        movePointer(
+            data.x,
+            data.y
+        );
+
+        updateTooltip(
+            data.x,
+            data.y,
+            data.explanation
+        );
+    }
 
     SpeechService.speak(data.explanation)
 
@@ -96,6 +150,7 @@ function setOverlayState(state) {
              changeGoalButton.hidden = true;
             buttonLabel.textContent = "Start";
             goalError.textContent = "";
+            hidePointer();
             break;
 
         case OverlayState.ANALYZING:
@@ -251,6 +306,8 @@ async function handleStart() {
 
         try {
 
+            hidePointer();
+
             setOverlayState(OverlayState.ANALYZING);
 
             await window.electronAPI.startGuidance(goal);
@@ -305,6 +362,8 @@ async function handleStart() {
         goalError.textContent = "";
 
         try {
+
+            hidePointer();
 
             setOverlayState(OverlayState.ANALYZING);
 

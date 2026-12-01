@@ -20,124 +20,427 @@
 
 <body>
 
-    <main class="welcome-container">
+    <!-- ============ NAV ============ -->
 
-        <section class="welcome-card">
+    <header class="nav">
 
-            <div class="logo">
-                H
+        <a class="brand" href="#top">
+            <img class="brand-mark" src="../assets/icon.png" alt="" width="38" height="38">
+            <span class="brand-name">HoverAI</span>
+        </a>
+
+        <nav class="nav-links" aria-label="Sections">
+            <a href="#features">Features</a>
+            <a href="#how">How it works</a>
+            <a href="#start">Get started</a>
+        </nav>
+
+        <a class="nav-cta" href="#start">Connect Gemini</a>
+
+    </header>
+
+
+    <main id="top">
+
+        <!-- ============ HERO ============ -->
+
+        <section class="hero">
+
+            <div class="hero-copy">
+
+                <span class="badge">
+                    <span class="badge-dot"></span>
+                    AI visual guide for any app
+                </span>
+
+                <h1>
+                    Stop hunting through menus.
+                    <span class="grad-text">Just follow the pointer.</span>
+                </h1>
+
+                <p class="lead">
+                    HoverAI looks at your screen, understands what you
+                    want to do, and guides you step by step with a glowing
+                    pointer and clear instructions. It never takes
+                    control of your computer, you stay in charge.
+                </p>
+
+                <div class="hero-actions">
+                    <a class="btn-primary" href="#start">Get started</a>
+                    <a class="btn-ghost" href="#how">See how it works</a>
+                </div>
+
+                <ul class="hero-points">
+                    <li>Works with any website or desktop app</li>
+                    <li>Voice guidance</li>
+                    <li>Your key stays on your PC</li>
+                </ul>
+
             </div>
 
-            <h1>Welcome to HoverAI</h1>
 
-            <p class="subtitle">
-                Your AI-powered visual assistant for navigating
-                apps, websites, and software.
-            </p>
+            <!-- animated demo -->
 
+            <div class="demo" aria-hidden="true">
 
-            <!-- API KEY SETUP -->
+                <div class="demo-window">
 
-            <div id="apiSetup" class="setup-card">
+                    <div class="demo-titlebar">
+                        <span></span><span></span><span></span>
+                        <em>Settings</em>
+                    </div>
 
-                <label for="apiKey">
-                    Gemini API Key
-                </label>
+                    <div class="demo-row">
+                        <i class="ico ico-a"></i>
+                        <b>Display</b>
+                        <small>Brightness, night light</small>
+                    </div>
 
-                <div class="api-input-wrapper">
+                    <div class="demo-row demo-target">
+                        <i class="ico ico-b"></i>
+                        <b>Appearance</b>
+                        <small>Theme, accent colour</small>
+                    </div>
 
-                    <input
-                        id="apiKey"
-                        type="password"
-                        placeholder="Enter your Gemini API key"
-                        autocomplete="off"
-                        spellcheck="false"
-                    >
+                    <div class="demo-row">
+                        <i class="ico ico-c"></i>
+                        <b>Sound</b>
+                        <small>Volume, output device</small>
+                    </div>
 
-                    <button
-                        id="toggleKey"
-                        type="button"
-                        title="Show API key"
-                    >
-                        Show
-                    </button>
+                    <div class="demo-row">
+                        <i class="ico ico-d"></i>
+                        <b>Privacy</b>
+                        <small>Permissions, history</small>
+                    </div>
 
                 </div>
 
-                <button
-                    id="connectBtn"
-                    class="connect-button"
-                    type="button"
-                >
-                    Connect Gemini
-                </button>
+                <div class="demo-bar">
+                    <span class="demo-bar-dot"></span>
+                    <span class="demo-bar-text">Turn on dark mode</span>
+                    <span class="demo-bar-go">
+                        <svg width="14" height="14" viewBox="0 0 14 14" fill="none">
+                            <path d="M3 7H11M11 7L7.5 3.5M11 7L7.5 10.5" stroke="white" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/>
+                        </svg>
+                    </span>
+                </div>
 
-                <p id="status" class="status"></p>
+                <div class="demo-pointer">
+                    <svg viewBox="0 0 40 40" xmlns="http://www.w3.org/2000/svg">
+                        <defs>
+                            <linearGradient id="demoStroke" x1="4" y1="2" x2="34" y2="36" gradientUnits="userSpaceOnUse">
+                                <stop offset="0%" stop-color="#3d93ff"/>
+                                <stop offset="55%" stop-color="#5cb8ff"/>
+                                <stop offset="100%" stop-color="#7be0b5"/>
+                            </linearGradient>
+                        </defs>
+                        <path
+                            d="M8 4 L33 22 L21 24 L27 34 L21 37 L15 27 L8 34 Z"
+                            fill="#ffffff"
+                            stroke="url(#demoStroke)"
+                            stroke-width="4.5"
+                            stroke-linejoin="round"
+                            stroke-linecap="round"
+                        />
+                    </svg>
+                </div>
 
-                <p class="help-text">
-                    Don't have a Gemini API key?
-                    <a
-                        href="#"
-                        id="getApiKey"
-                    >
-                        Get one from Google
-                    </a>
-                </p>
+                <div class="demo-tip">
+                    Click <b>Appearance</b>, then choose <b>Dark</b>
+                </div>
 
             </div>
 
+        </section>
 
-            <!-- MODEL SELECTION -->
 
-            <div
-                id="modelSetup"
-                class="setup-card model-card"
-                hidden
-            >
+        <!-- ============ FEATURES ============ -->
 
-                <div class="model-header">
+        <section id="features" class="section">
 
-                    <h2>Choose your AI model</h2>
+            <div class="section-head">
+                <span class="eyebrow">Features</span>
+                <h2>A tutor that points, not a bot that clicks</h2>
+                <p>
+                    Everything HoverAI does is designed to teach you where
+                    things are, so next time you already know.
+                </p>
+            </div>
 
-                    <p>
-                        Select the Gemini model you want HoverAI to use.
+            <div class="feature-grid">
+
+                <article class="feature">
+                    <span class="feature-icon">
+                        <svg viewBox="0 0 24 24"><path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8S1 12 1 12z"/><circle cx="12" cy="12" r="3"/></svg>
+                    </span>
+                    <h3>Sees your screen</h3>
+                    <p>Captures what you see and reads the text on it with OCR, so guidance matches your real screen.</p>
+                </article>
+
+                <article class="feature">
+                    <span class="feature-icon">
+                        <svg viewBox="0 0 24 24"><path d="M3 3l7.07 16.97 2.51-7.39 7.39-2.51L3 3z"/><path d="M13 13l6 6"/></svg>
+                    </span>
+                    <h3>Glowing pointer</h3>
+                    <p>An on-screen pointer glides to the exact button, menu or setting you need, with a short explanation.</p>
+                </article>
+
+                <article class="feature">
+                    <span class="feature-icon">
+                        <svg viewBox="0 0 24 24"><path d="M8 6h13M8 12h13M8 18h13M3 6h.01M3 12h.01M3 18h.01"/></svg>
+                    </span>
+                    <h3>Step by step</h3>
+                    <p>Give it a goal like “change my default browser”. It walks you through one step at a time.</p>
+                </article>
+
+                <article class="feature">
+                    <span class="feature-icon">
+                        <svg viewBox="0 0 24 24"><path d="M11 5L6 9H2v6h4l5 4V5z"/><path d="M15.54 8.46a5 5 0 010 7.07M19.07 4.93a10 10 0 010 14.14"/></svg>
+                    </span>
+                    <h3>Voice guidance</h3>
+                    <p>Hear each instruction out loud while you work, and mute it whenever you like.</p>
+                </article>
+
+                <article class="feature">
+                    <span class="feature-icon">
+                        <svg viewBox="0 0 24 24"><path d="M4 21v-7M4 10V3M12 21v-9M12 8V3M20 21v-5M20 12V3M1 14h6M9 8h6M17 16h6"/></svg>
+                    </span>
+                    <h3>Pick your model</h3>
+                    <p>Choose any Gemini model available to your key, and switch if one is busy.</p>
+                </article>
+
+                <article class="feature">
+                    <span class="feature-icon">
+                        <svg viewBox="0 0 24 24"><rect x="3" y="11" width="18" height="11" rx="2"/><path d="M7 11V7a5 5 0 0110 0v4"/></svg>
+                    </span>
+                    <h3>Your key stays yours</h3>
+                    <p>Your API key is stored in the Windows credential store and can be swapped any time.</p>
+                </article>
+
+            </div>
+
+        </section>
+
+
+        <!-- ============ HOW IT WORKS ============ -->
+
+        <section id="how" class="section">
+
+            <div class="section-head">
+                <span class="eyebrow">How it works</span>
+                <h2>Three steps, under a minute</h2>
+            </div>
+
+            <ol class="steps">
+
+                <li>
+                    <span class="step-num">1</span>
+                    <h3>Connect Gemini</h3>
+                    <p>Paste your free Gemini API key and pick a model below.</p>
+                </li>
+
+                <li>
+                    <span class="step-num">2</span>
+                    <h3>Say your goal</h3>
+                    <p>Type what you want to do into the floating HoverAI bar at the top of your screen.</p>
+                </li>
+
+                <li>
+                    <span class="step-num">3</span>
+                    <h3>Follow the pointer</h3>
+                    <p>Do each step yourself as HoverAI shows you where. Hit next when you're ready.</p>
+                </li>
+
+            </ol>
+
+        </section>
+
+
+        <!-- ============ GET STARTED (setup) ============ -->
+
+        <section id="start" class="section start">
+
+            <div class="section-head">
+                <span class="eyebrow">Get started</span>
+                <h2>Connect Gemini and you're ready</h2>
+            </div>
+
+            <div class="start-card">
+
+                <!-- API KEY SETUP -->
+
+                <div id="apiSetup" class="setup-card">
+
+                    <label for="apiKey">
+                        Gemini API Key
+                    </label>
+
+                    <div class="api-input-wrapper">
+
+                        <input
+                            id="apiKey"
+                            type="password"
+                            placeholder="Enter your Gemini API key"
+                            autocomplete="off"
+                            spellcheck="false"
+                        >
+
+                        <button
+                            id="toggleKey"
+                            type="button"
+                            title="Show API key"
+                        >
+                            Show
+                        </button>
+
+                    </div>
+
+                    <button
+                        id="connectBtn"
+                        class="connect-button"
+                        type="button"
+                    >
+                        Connect Gemini
+                    </button>
+
+                    <button
+                        id="cancelKeyBtn"
+                        class="secondary-button"
+                        type="button"
+                        hidden
+                    >
+                        Cancel
+                    </button>
+
+                    <p id="status" class="status"></p>
+
+                    <p class="help-text">
+                        Don't have a Gemini API key?
+                        <a
+                            href="#"
+                            id="getApiKey"
+                        >
+                            Get one from Google
+                        </a>
                     </p>
 
                 </div>
 
-                <select
-                    id="modelSelect"
-                    class="model-select"
-                >
-                    <option value="">
-                        Loading available models...
-                    </option>
-                </select>
 
-                <button
-                    id="continueBtn"
-                    class="connect-button"
-                    type="button"
-                    disabled
-                >
-                    Continue
-                </button>
+                <!-- MODEL SELECTION -->
 
-                <p
-                    id="modelStatus"
-                    class="status"
-                ></p>
+                <div
+                    id="modelSetup"
+                    class="setup-card model-card"
+                    hidden
+                >
+
+                    <div class="model-header">
+
+                        <h2>Choose your AI model</h2>
+
+                        <p>
+                            Select the Gemini model you want HoverAI to use.
+                        </p>
+
+                    </div>
+
+                    <!-- hidden select keeps the chosen model value -->
+                    <select id="modelSelect" hidden aria-hidden="true" tabindex="-1">
+                        <option value="">
+                            Loading available models...
+                        </option>
+                    </select>
+
+                    <div id="modelPicker" class="model-picker">
+
+                        <button
+                            id="modelTrigger"
+                            class="model-trigger"
+                            type="button"
+                            aria-haspopup="listbox"
+                            aria-expanded="false"
+                        >
+                            <span id="modelTriggerLabel">
+                                Loading available models...
+                            </span>
+                            <span class="model-chevron" aria-hidden="true"></span>
+                        </button>
+
+                        <div
+                            id="modelPopover"
+                            class="model-popover"
+                            hidden
+                        >
+                            <div
+                                id="modelTabs"
+                                class="model-tabs"
+                                role="tablist"
+                                aria-label="Model families"
+                            ></div>
+
+                            <div
+                                id="modelList"
+                                class="model-list"
+                                role="listbox"
+                                aria-label="Gemini models"
+                            ></div>
+                        </div>
+
+                    </div>
+
+                    <button
+                        id="continueBtn"
+                        class="connect-button"
+                        type="button"
+                        disabled
+                    >
+                        Continue
+                    </button>
+
+                    <button
+                        id="changeKeyBtn"
+                        class="secondary-button"
+                        type="button"
+                    >
+                        Change API key
+                    </button>
+
+                    <p
+                        id="modelStatus"
+                        class="status"
+                    ></p>
+
+                </div>
 
             </div>
-
-
-            <p class="footer">
-                HoverAI · Visual AI Guidance
-            </p>
 
         </section>
 
     </main>
+
+
+    <!-- ============ FOOTER / CREDIT ============ -->
+
+    <footer class="site-footer">
+
+        <div class="creator">
+
+            <span class="creator-avatar">AG</span>
+
+            <div class="creator-text">
+                <span class="creator-label">Designed &amp; built by</span>
+                <strong>Ayan Gupta</strong>
+            </div>
+
+        </div>
+
+        <p class="footer-note">
+            HoverAI v1.0 · Visual AI Guidance · Made with care by Ayan Gupta
+        </p>
+
+    </footer>
 
     <script src="./index.js"></script>
 
