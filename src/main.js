@@ -30,6 +30,8 @@ function createMainWindow() {
         width: Math.floor(width * 0.7),
         height: Math.floor(height * 0.8),
 
+        icon: path.join(__dirname, "assets", "icon.png"),
+
         webPreferences: {
 
             preload: path.join(__dirname, "preload.js"),
