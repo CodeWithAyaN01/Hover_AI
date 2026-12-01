@@ -9,20 +9,20 @@
     --hairline: rgba(255, 255, 255, 0.7);
     --hairline-dark: rgba(20, 20, 25, 0.08);
 
-    --charcoal: #17171b;
-    --charcoal-soft: #2a2a30;
+    --charcoal: #0e1b2e;
+    --charcoal-soft: #243247;
 
-    --grad-blue: #4f7cff;
-    --grad-violet: #a855f7;
-    --grad-pink: #ec4899;
-    --grad-orange: #fb923c;
+    --grad-blue: #3d93ff;
+    --grad-violet: #5cb8ff;
+    --grad-pink: #7be0b5;
+    --grad-orange: #b7ee9a;
 
     --danger: #ef4444;
     --danger-soft: rgba(239, 68, 68, 0.12);
 
-    --ink: #17171b;
-    --ink-muted: rgba(23, 23, 27, 0.55);
-    --ink-faint: rgba(23, 23, 27, 0.28);
+    --ink: #0e1b2e;
+    --ink-muted: rgba(14, 27, 46, 0.55);
+    --ink-faint: rgba(14, 27, 46, 0.28);
 
     --font-display: 'Space Grotesk', 'Segoe UI', system-ui, sans-serif;
     --font-body: 'Inter', 'Segoe UI', system-ui, sans-serif;
@@ -43,7 +43,7 @@ body {
 }
 
 /* ===========================
-   Reticle (pointer) — gradient cursor
+   Pointer: clean blue arrow, tip sits exactly on the target
 =========================== */
 
 #pointer {
@@ -53,26 +53,78 @@ body {
     left: 300px;
     top: 300px;
 
+    /* the arrow tip is at (4,4) of the 40px viewBox = 3.4px in the 34px box,
+       so pull the box back by that much: the tip lands on the x/y we're given */
+    margin: -3.4px 0 0 -3.4px;
+
+    /* hidden until the first guidance arrives, then it pops out of the pill */
+    opacity: 0;
+    transform: scale(0.2);
+    transform-origin: 3.4px 3.4px;
+    visibility: hidden;
+
     transition:
         left 1.68s var(--ease-out),
-        top 1.68s var(--ease-out);
+        top 1.68s var(--ease-out),
+        opacity 0.3s ease,
+        transform 0.55s cubic-bezier(0.34, 1.56, 0.64, 1),
+        visibility 0s linear 0.55s;
 
-    filter:
-        drop-shadow(0 3px 8px rgba(0, 0, 0, 0.25))
-        drop-shadow(0 0 10px rgba(255, 255, 255, 0.35));
+    filter: drop-shadow(0 2px 4px rgba(10, 25, 60, 0.4));
+}
 
-    animation: breathe 2.4s ease-in-out infinite;
+#pointer.visible {
+    opacity: 1;
+    transform: scale(1);
+    visibility: visible;
+
+    transition:
+        left 1.68s var(--ease-out),
+        top 1.68s var(--ease-out),
+        opacity 0.3s ease,
+        transform 0.55s cubic-bezier(0.34, 1.56, 0.64, 1),
+        visibility 0s;
+}
+
+/* pulsing ring centred on the tip */
+#pointer::before {
+    content: "";
+
+    position: absolute;
+
+    left: 3.4px;
+    top: 3.4px;
+
+    width: 34px;
+    height: 34px;
+
+    margin: -17px 0 0 -17px;
+
+    border-radius: 50%;
+
+    border: 2px solid rgba(61, 147, 255, 0.7);
+
+    background: radial-gradient(
+        circle,
+        rgba(61, 147, 255, 0.28),
+        rgba(61, 147, 255, 0) 70%
+    );
+
+    animation: pointerRing 2s ease-out infinite;
 }
 
 #pointer svg {
+    position: relative;
+
     display: block;
     width: 100%;
     height: 100%;
 }
 
-@keyframes breathe {
-    0%, 100% { transform: scale(1); }
-    50%      { transform: scale(1.06); }
+@keyframes pointerRing {
+    0%   { transform: scale(0.45); opacity: 0.9; }
+    70%  { transform: scale(1.5);  opacity: 0; }
+    100% { transform: scale(1.5);  opacity: 0; }
 }
 
 /* ===========================
@@ -87,7 +139,7 @@ body {
 
     padding: 12px 14px 12px 16px;
 
-    background: rgba(23, 23, 27, 0.82);
+    background: rgba(14, 27, 46, 0.82);
     backdrop-filter: blur(14px) saturate(140%);
     -webkit-backdrop-filter: blur(14px) saturate(140%);
 
@@ -124,10 +176,14 @@ body {
 }
 
 /* ===========================
-   Floating Control Bar — white glass, minimal
+   Floating Control Bar: dark glass pill with a blue tint
 =========================== */
 
 #controlBar {
+    --bar-text: #eef4ff;
+    --bar-muted: rgba(214, 228, 255, 0.62);
+    --bar-line: rgba(160, 195, 255, 0.16);
+
     position: fixed;
     top: 28px;
     left: 50%;
@@ -135,29 +191,34 @@ body {
 
     display: flex;
     align-items: center;
-    gap: 4px;
+    gap: 6px;
 
-    padding: 5px 5px 5px 14px;
+    padding: 8px 10px 8px 16px;
 
     border-radius: 999px;
 
-    background: linear-gradient(180deg, rgba(255, 255, 255, 0.78), rgba(255, 255, 255, 0.58));
-    backdrop-filter: blur(30px) saturate(200%);
-    -webkit-backdrop-filter: blur(30px) saturate(200%);
+    background:
+        linear-gradient(
+            180deg,
+            rgba(26, 40, 68, 0.86),
+            rgba(13, 22, 42, 0.9)
+        );
 
-    border: 1px solid rgba(255, 255, 255, 0.9);
+    backdrop-filter: blur(28px) saturate(160%);
+    -webkit-backdrop-filter: blur(28px) saturate(160%);
+
+    border: 1px solid var(--bar-line);
 
     box-shadow:
-        0 24px 60px -16px rgba(20, 20, 30, 0.22),
-        0 8px 20px -10px rgba(20, 20, 30, 0.12),
-        0 1px 0 rgba(255, 255, 255, 0.95) inset,
-        0 0 0 1px rgba(255, 255, 255, 0.5) inset;
+        0 14px 32px -14px rgba(5, 12, 30, 0.55),
+        0 1px 0 rgba(255, 255, 255, 0.08) inset;
+
+    color: var(--bar-text);
 
     z-index: 1000;
     isolation: isolate;
 
     animation: barIn 0.5s var(--ease-out);
-    transition: box-shadow 0.3s ease, transform 0.2s var(--ease-out);
 }
 
 @keyframes barIn {
@@ -171,61 +232,26 @@ body {
     }
 }
 
-#controlBar:hover {
-    box-shadow:
-        0 28px 68px -16px rgba(20, 20, 30, 0.26),
-        0 10px 24px -10px rgba(20, 20, 30, 0.14),
-        0 1px 0 rgba(255, 255, 255, 0.95) inset,
-        0 0 0 1px rgba(255, 255, 255, 0.5) inset;
-}
-
-/* soft diffused color glow radiating evenly from behind the pill,
-   now with gentle ambient drift so it reads as "alive" rather than static */
+/* faint blue glow behind the pill */
 #controlBar::before {
     content: "";
+
     position: absolute;
-    inset: -40px;
+    inset: -30px;
+
     border-radius: 999px;
+
     background:
-        radial-gradient(circle at 18% 50%, rgba(79, 124, 255, 0.34), transparent 62%),
-        radial-gradient(circle at 50% 50%, rgba(168, 85, 247, 0.28), transparent 65%),
-        radial-gradient(circle at 82% 50%, rgba(236, 72, 153, 0.32), transparent 62%);
-    filter: blur(30px);
-    opacity: 0.4;
+        radial-gradient(circle at 20% 50%, rgba(61, 147, 255, 0.3), transparent 60%),
+        radial-gradient(circle at 85% 50%, rgba(92, 184, 255, 0.22), transparent 60%);
+
+    filter: blur(28px);
+
+    opacity: 0.08;
+
     z-index: -1;
+
     pointer-events: none;
-    animation: glowDrift 8s ease-in-out infinite;
-}
-
-/* a second, tighter glow ring that pulses in sync with the status dot,
-   giving a subtle "breathing" halo directly around the glass */
-#controlBar::after {
-    content: "";
-    position: absolute;
-    inset: -1px;
-    border-radius: 999px;
-    background: linear-gradient(120deg, var(--grad-blue), var(--grad-violet), var(--grad-pink), var(--grad-orange));
-    opacity: 0.16;
-    filter: blur(6px);
-    z-index: -1;
-    pointer-events: none;
-    animation: haloPulse 2.4s ease-in-out infinite;
-}
-
-@keyframes glowDrift {
-    0%, 100% {
-        transform: translate(0, 0) scale(1);
-        opacity: 0.4;
-    }
-    50% {
-        transform: translate(0, -3px) scale(1.03);
-        opacity: 0.5;
-    }
-}
-
-@keyframes haloPulse {
-    0%, 100% { opacity: 0.12; }
-    50%      { opacity: 0.24; }
 }
 
 #controlBar,
@@ -233,219 +259,287 @@ body {
     pointer-events: auto;
 }
 
-/* -- drag handle: minimal grip lines -- */
+/* -- drag handle: two grip lines -- */
 
 #dragHandle {
     display: flex;
     flex-direction: column;
     align-items: center;
-    gap: 3px;
-    padding: 0 10px;
-    cursor: grab;
+    gap: 4px;
+
+    padding: 8px 10px;
+
     border-radius: 10px;
+
+    cursor: grab;
+
     transition: background 0.15s ease;
 }
 
 #dragHandle:hover {
-    background: rgba(23, 23, 27, 0.04);
-}
-
-#dragHandle .dot {
-    width: 13px;
-    height: 2px;
-    border-radius: 2px;
-    background: var(--ink-faint);
-    transition: background 0.15s ease, width 0.15s ease;
-}
-
-#dragHandle .dot:last-child {
-    width: 8px;
-}
-
-#dragHandle:hover .dot {
-    background: var(--ink-muted);
-}
-
-#dragHandle:hover .dot:last-child {
-    width: 13px;
+    background: rgba(255, 255, 255, 0.06);
 }
 
 #dragHandle:active {
     cursor: grabbing;
 }
 
-/* -- divider between grip and content -- */
+#dragHandle .dot {
+    width: 16px;
+    height: 2px;
+
+    border-radius: 2px;
+
+    background: var(--bar-muted);
+}
+
+/* -- dividers -- */
 
 .bar-divider {
     width: 1px;
-    height: 20px;
-    background: var(--hairline-dark);
-    margin: 0 2px;
+    height: 26px;
+
+    margin: 0 6px;
+
+    background: var(--bar-line);
+
     flex-shrink: 0;
 }
 
-/* -- status indicator -- */
+/* -- logo mark (the HoverAI icon) -- */
 
 #statusDot {
-    position: relative;
-    width: 6px;
-    height: 6px;
-    border-radius: 50%;
-    background: linear-gradient(135deg, var(--grad-violet), var(--grad-pink));
-    box-shadow: 0 0 6px rgba(236, 72, 153, 0.45);
+    width: 26px;
+    height: 26px;
+
+    margin: 0 8px 0 6px;
+
     flex-shrink: 0;
-    margin: 0 8px 0 12px;
-    animation: statusPulse 2.4s ease-in-out infinite;
+
+    background: url("../assets/icon.png") center / contain no-repeat;
+
+    filter: drop-shadow(0 2px 4px rgba(5, 12, 30, 0.35));
 }
 
-/* soft expanding ring around the dot for extra "system is live" feedback */
-#statusDot::after {
-    content: "";
-    position: absolute;
-    inset: -5px;
-    border-radius: 50%;
-    background: radial-gradient(circle, rgba(236, 72, 153, 0.35), transparent 70%);
-    animation: statusRing 2.4s ease-in-out infinite;
-}
-
-@keyframes statusPulse {
-    0%, 100% { opacity: 1; }
-    50%      { opacity: 0.35; }
-}
-
-@keyframes statusRing {
-    0%   { transform: scale(0.6); opacity: 0.6; }
-    70%  { transform: scale(1.6); opacity: 0; }
-    100% { transform: scale(1.6); opacity: 0; }
-}
-
-/* -- input wrapper: carries the seam glow (an <input> can't render
-   ::before/::after, so the wrapper is what the glow attaches to) -- */
+/* -- goal input -- */
 
 #goalInputWrap {
     position: relative;
+
     width: 380px;
+
     flex-shrink: 0;
-    border-radius: 999px;
-    transition:
-        box-shadow 0.35s ease;
 }
 
 #goalInputWrap #goalInput {
     width: 100%;
 }
 
-/* -- input: borderless, sits directly on the glass -- */
-
 #goalInput {
     border: none;
     outline: none;
 
-    padding: 12px 6px;
+    padding: 12px 8px;
 
     border-radius: 999px;
 
     background: transparent;
 
-    color: var(--ink);
+    color: var(--bar-text);
+    caret-color: #7fb8ff;
+
     font-family: var(--font-body);
-    font-size: 14.5px;
+    font-size: 15px;
     font-weight: 400;
-    letter-spacing: 0.1px;
 
     transition: background 0.18s ease;
 }
 
 #goalInput::placeholder {
-    color: var(--ink-muted);
+    color: var(--bar-muted);
 }
 
 #goalInput:focus {
-    background: rgba(20, 20, 25, 0.045);
+    background: rgba(255, 255, 255, 0.05);
 }
 
 #goalInput:disabled {
-    color: var(--ink-muted);
+    color: var(--bar-muted);
+
     cursor: default;
 }
 
-/* -- inline error, floats below the pill -- */
+/* -- inline error under the pill -- */
 
 #goalError {
     position: absolute;
+
     top: 100%;
     left: 50%;
+
     transform: translateX(-50%) translateY(-4px);
-    margin: 10px 0 0;
 
-    padding: 6px 13px;
-    border-radius: 8px;
+    margin: 12px 0 0;
 
-    background: rgba(23, 23, 27, 0.9);
-    backdrop-filter: blur(10px);
+    padding: 7px 14px;
 
-    color: #ffd7de;
+    border-radius: 10px;
+
+    background: rgba(13, 22, 42, 0.94);
+
+    border: 1px solid var(--bar-line);
+
+    color: #ffd0d6;
+
     font-family: var(--font-body);
     font-size: 12px;
     font-weight: 500;
     white-space: nowrap;
 
-    box-shadow: 0 10px 24px rgba(0, 0, 0, 0.28);
+    box-shadow: 0 12px 28px rgba(5, 12, 30, 0.5);
 
     opacity: 0;
-    pointer-events: none;
-    transition: opacity 0.2s ease, transform 0.2s var(--ease-out);
-}
 
-/* small arrow pointing back up at the bar */
-#goalError::before {
-    content: "";
-    position: absolute;
-    bottom: 100%;
-    left: 50%;
-    transform: translateX(-50%);
-    border: 5px solid transparent;
-    border-bottom-color: rgba(23, 23, 27, 0.9);
+    pointer-events: none;
+
+    transition: opacity 0.2s ease, transform 0.2s var(--ease-out);
 }
 
 #goalError:not(:empty) {
     opacity: 1;
+
     transform: translateX(-50%) translateY(0);
 }
 
-/* -- action: label chip + glowing gradient orb button -- */
+/* -- mute -- */
+
+#muteButton {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+
+    width: 38px;
+    height: 38px;
+
+    border: none;
+    border-radius: 50%;
+
+    background: rgba(255, 255, 255, 0.06);
+
+    color: var(--bar-text);
+
+    font-size: 16px;
+    line-height: 1;
+
+    cursor: pointer;
+
+    transition: background 0.18s ease, transform 0.15s var(--ease-out);
+}
+
+#muteButton:hover {
+    background: rgba(255, 255, 255, 0.13);
+}
+
+#muteButton:active {
+    transform: scale(0.94);
+}
+
+/* -- Change Goal: outlined pill -- */
+
+#changeGoalButton {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+
+    height: 42px;
+
+    padding: 0 20px;
+
+    border: 1px solid rgba(160, 195, 255, 0.28);
+    border-radius: 999px;
+
+    background: rgba(255, 255, 255, 0.05);
+
+    color: var(--bar-text);
+
+    font-family: var(--font-body);
+    font-size: 14px;
+    font-weight: 500;
+    white-space: nowrap;
+
+    cursor: pointer;
+
+    transition:
+        background 0.18s ease,
+        border-color 0.18s ease;
+}
+
+#changeGoalButton:hover {
+    background: rgba(61, 147, 255, 0.16);
+
+    border-color: rgba(120, 180, 255, 0.6);
+}
+
+#changeGoalButton[hidden] {
+    display: none;
+}
+
+/* -- primary action: blue pill with arrow -- */
 
 #actionButton {
     display: flex;
     align-items: center;
 
+    height: 46px;
+
+    padding: 0 20px 0 24px;
+
     border: none;
-
-    padding: 3px;
-    padding-left: 16px;
-
     border-radius: 999px;
 
-    background: transparent;
+    background: linear-gradient(135deg, #4aa0ff, #2f78ec 70%);
 
-    color: var(--charcoal);
+    color: #ffffff;
+
     font-family: var(--font-display);
-    font-size: 13.5px;
+    font-size: 15px;
     font-weight: 600;
-    letter-spacing: 0.2px;
+    white-space: nowrap;
 
     cursor: pointer;
 
-    transition: background 0.2s ease;
+    box-shadow:
+        0 4px 10px -4px rgba(5, 12, 30, 0.5),
+        0 1px 0 rgba(255, 255, 255, 0.3) inset;
+
+    transition:
+        transform 0.18s var(--ease-out),
+        box-shadow 0.18s ease,
+        filter 0.18s ease;
 }
 
-#actionButton:hover {
-    background: rgba(23, 23, 27, 0.05);
+#actionButton:hover:not(:disabled) {
+    transform: translateY(-1px);
+
+    filter: brightness(1.08);
+
+    box-shadow:
+        0 6px 14px -4px rgba(5, 12, 30, 0.55),
+        0 1px 0 rgba(255, 255, 255, 0.35) inset;
+}
+
+#actionButton:active:not(:disabled) {
+    transform: translateY(0);
 }
 
 #actionButton:disabled {
+    background: rgba(255, 255, 255, 0.12);
+
+    color: var(--bar-muted);
+
+    box-shadow: none;
+
     cursor: default;
-    color: var(--ink-muted);
 }
 
 #actionButton * {
@@ -456,357 +550,48 @@ body {
     display: flex;
     align-items: center;
     justify-content: center;
-    width: 38px;
-    height: 38px;
-    margin-left: 12px;
-    border-radius: 50%;
-    background: linear-gradient(135deg, var(--grad-blue), var(--grad-violet) 45%, var(--grad-pink) 80%, var(--grad-orange));
-    box-shadow:
-        0 6px 18px rgba(168, 85, 247, 0.35),
-        0 0 0 1px rgba(255, 255, 255, 0.4) inset;
-    transition: transform 0.2s var(--ease-out), box-shadow 0.2s ease;
+
+    margin-left: 10px;
+
+    transition: transform 0.18s var(--ease-out);
 }
 
-.btn-arrow svg {
-    transition: transform 0.2s var(--ease-out);
+#actionButton:hover:not(:disabled) .btn-arrow {
+    transform: translateX(3px);
 }
 
-#actionButton:hover .btn-arrow {
-    transform: scale(1.06);
-    box-shadow:
-        0 8px 22px rgba(168, 85, 247, 0.45),
-        0 0 0 1px rgba(255, 255, 255, 0.5) inset;
-}
-
-#actionButton:hover .btn-arrow svg {
-    transform: translateX(1px);
-}
-
-#actionButton:active .btn-arrow {
-    transform: scale(0.94);
-}
-
-#actionButton:disabled .btn-arrow {
-    background: linear-gradient(135deg, #c9cdd6, #b7bcc7);
-    box-shadow: 0 0 0 1px rgba(255, 255, 255, 0.4) inset;
-}
-
-/* -- change goal: quiet secondary pill, sits beside the primary action -- */
-
-#changeGoalButton {
-    display: flex;
-    align-items: center;
-    justify-content: center;
-
-    height: 38px;
-    padding: 0 16px;
-
-    margin-left: 2px;
-
-    border: 1px solid var(--hairline-dark);
-    border-radius: 999px;
-
-    background: rgba(23, 23, 27, 0.03);
-
-    color: var(--ink-muted);
-    font-family: var(--font-body);
-    font-size: 13px;
-    font-weight: 500;
-    letter-spacing: 0.1px;
-    white-space: nowrap;
-
-    cursor: pointer;
-
-    transition: background 0.18s ease, color 0.18s ease, border-color 0.18s ease;
-}
-
-#changeGoalButton:hover {
-    background: rgba(23, 23, 27, 0.07);
-    color: var(--ink);
-    border-color: rgba(20, 20, 25, 0.14);
-}
-
-#changeGoalButton:active {
-    background: rgba(23, 23, 27, 0.1);
-}
-
-/* -- mute: quiet icon button, restyled to match the white-glass bar
-   (previous rules assumed a dark bar and were invisible on this glass) -- */
-
-#muteButton {
-    display: flex;
-    align-items: center;
-    justify-content: center;
-
-    width: 38px;
-    height: 38px;
-
-    margin-left: 2px;
-
-    border: none;
-    border-radius: 50%;
-
-    background: rgba(23, 23, 27, 0.04);
-
-    color: var(--charcoal-soft);
-    font-size: 16px;
-    line-height: 1;
-
-    cursor: pointer;
-
-    transition: background 0.18s ease, transform 0.15s var(--ease-out);
-}
-
-#muteButton:hover {
-    background: rgba(23, 23, 27, 0.08);
-    transform: scale(1.06);
-}
-
-#muteButton:active {
-    transform: scale(0.94);
-}
-
-/* -- close: same quiet icon treatment, red on hover to signal exit -- */
+/* -- close -- */
 
 #closeButton {
     display: flex;
     align-items: center;
     justify-content: center;
 
-    width: 34px;
-    height: 34px;
+    width: 38px;
+    height: 38px;
 
-    margin-left: 2px;
+    margin-left: 4px;
 
     border: none;
     border-radius: 50%;
 
     background: transparent;
 
-    color: var(--ink-muted);
-    font-size: 20px;
-    font-weight: 400;
+    color: var(--bar-muted);
+
+    font-size: 22px;
+    font-weight: 300;
     line-height: 1;
 
     cursor: pointer;
 
-    transition: background 0.18s ease, color 0.18s ease, transform 0.15s var(--ease-out);
+    transition: background 0.18s ease, color 0.18s ease;
 }
 
 #closeButton:hover {
-    background: var(--danger-soft);
-    color: var(--danger);
-    transform: scale(1.06);
-}
+    background: rgba(239, 68, 68, 0.2);
 
-#closeButton:active {
-    transform: scale(0.92);
-}
-
-/* ===========================
-   Bottom-edge seam glow
-   (the "light escaping from a seam" look —
-   themed to the app's blue/violet/pink/orange gradient
-   instead of a literal rainbow)
-=========================== */
-
-#controlBar button {
-    transition:
-        background 0.18s ease,
-        color 0.18s ease,
-        box-shadow 0.35s ease,
-        transform 0.15s var(--ease-out);
-}
-
-#controlBar button::after {
-    content: "";
-    position: absolute;
-    left: 10%;
-    right: 10%;
-    bottom: -1px;
-    height: 4px;
-    z-index: 2;
-    border-radius: 999px;
-
-    /* stops are listed twice back-to-back so the loop point is invisible —
-       the gradient just keeps flowing instead of snapping */
-    background: linear-gradient(
-        90deg,
-        var(--grad-blue),
-        var(--grad-violet),
-        var(--grad-pink),
-        var(--grad-orange),
-        var(--grad-blue),
-        var(--grad-violet),
-        var(--grad-pink),
-        var(--grad-orange)
-    );
-    background-size: 400% 100%;
-    filter: blur(2.5px) saturate(135%) brightness(1.1);
-
-    opacity: 0;
-    pointer-events: none;
-    transition: opacity 0.45s ease;
-}
-
-#controlBar button:hover::after {
-    opacity: 1;
-    animation: seamFlow 3.2s linear infinite;
-}
-
-@keyframes seamFlow {
-    from { background-position: 0% 0; }
-    to   { background-position: -200% 0; }
-}
-
-/* soft colored bloom bleeding out beneath the button — box-shadow paints
-   outside the border box, so it isn't clipped by the button's own
-   overflow:hidden (needed for the spotlight). It breathes gently while
-   hovered so it reads as flowing light rather than a static shadow. */
-#controlBar button:hover {
-    animation: bloomBreathe 3.2s ease-in-out infinite;
-}
-
-@keyframes bloomBreathe {
-    0%, 100% {
-        box-shadow:
-            0 10px 20px -8px rgba(79, 124, 255, 0.42),
-            0 15px 26px -8px rgba(168, 85, 247, 0.38),
-            0 18px 32px -8px rgba(236, 72, 153, 0.34),
-            0 20px 34px -10px rgba(251, 146, 60, 0.28);
-    }
-    50% {
-        box-shadow:
-            0 12px 26px -8px rgba(79, 124, 255, 0.52),
-            0 18px 34px -8px rgba(168, 85, 247, 0.46),
-            0 22px 40px -8px rgba(236, 72, 153, 0.42),
-            0 24px 42px -10px rgba(251, 146, 60, 0.34);
-    }
-}
-
-#controlBar button:disabled:hover {
-    box-shadow: none;
-}
-
-#controlBar button:disabled::after {
-    opacity: 0 !important;
-    animation: none !important;
-}
-
-/* -- goal input: same seam-flow + breathing glow as the buttons,
-   but keyed to focus (the input's "active" state) rather than hover,
-   with a faint preview on hover so the field reads as interactive -- */
-
-#goalInputWrap::after {
-    content: "";
-    position: absolute;
-    left: 4%;
-    right: 4%;
-    bottom: -1px;
-    height: 4px;
-    z-index: 0;
-    border-radius: 999px;
-
-    background: linear-gradient(
-        90deg,
-        var(--grad-blue),
-        var(--grad-violet),
-        var(--grad-pink),
-        var(--grad-orange),
-        var(--grad-blue),
-        var(--grad-violet),
-        var(--grad-pink),
-        var(--grad-orange)
-    );
-    background-size: 400% 100%;
-    filter: blur(2.5px) saturate(135%) brightness(1.1);
-
-    opacity: 0;
-    pointer-events: none;
-    transition: opacity 0.45s ease;
-}
-
-#goalInputWrap:hover::after {
-    opacity: 0.35;
-}
-
-#goalInputWrap:focus-within::after {
-    opacity: 1;
-    animation: seamFlow 3.2s linear infinite;
-}
-
-#goalInputWrap:focus-within {
-    animation: bloomBreathe 3.2s ease-in-out infinite;
-}
-
-#goalInputWrap:has(#goalInput:disabled) {
-    animation: none !important;
-}
-
-#goalInputWrap:has(#goalInput:disabled)::after {
-    opacity: 0 !important;
-    animation: none !important;
-}
-
-/* ===========================
-   Cursor-tracking spotlight
-   (position fed in via --mx / --my
-   custom properties, set at the bottom of overlay.js)
-=========================== */
-
-#controlBar button {
-    position: relative;
-    overflow: hidden;
-    isolation: isolate;
-}
-
-#controlBar button > * {
-    position: relative;
-    z-index: 1;
-}
-
-#controlBar button::before {
-    content: "";
-    position: absolute;
-    inset: 0;
-    z-index: 0;
-    border-radius: inherit;
-
-    background: radial-gradient(
-        90px circle at var(--mx, 50%) var(--my, 50%),
-        rgba(168, 85, 247, 0.30),
-        rgba(236, 72, 153, 0.16) 45%,
-        transparent 72%
-    );
-
-    opacity: 0;
-    transition: opacity 0.3s ease;
-    pointer-events: none;
-}
-
-#controlBar button:hover::before {
-    opacity: 1;
-}
-
-/* the two circular icon buttons read better with a brighter, whiter core
-   since they don't have a colored surface of their own to blend into */
-#muteButton::before,
-#closeButton::before {
-    background: radial-gradient(
-        60px circle at var(--mx, 50%) var(--my, 50%),
-        rgba(255, 255, 255, 0.9),
-        rgba(168, 85, 247, 0.25) 50%,
-        transparent 75%
-    );
-}
-
-#closeButton:hover::before {
-    background: radial-gradient(
-        60px circle at var(--mx, 50%) var(--my, 50%),
-        rgba(255, 255, 255, 0.9),
-        rgba(239, 68, 68, 0.28) 50%,
-        transparent 75%
-    );
+    color: #ff9aa5;
 }
 
 /* ===========================
@@ -815,36 +600,18 @@ body {
 
 #controlBar button:focus-visible,
 #goalInput:focus-visible {
-    outline: 2px solid var(--grad-violet);
+    outline: 2px solid #7fb8ff;
     outline-offset: 2px;
 }
 
 @media (prefers-reduced-motion: reduce) {
     #controlBar,
-    #controlBar::before,
-    #controlBar::after,
-    #statusDot,
-    #statusDot::after,
     #pointer,
     #tooltip,
-    #controlBar button::before,
-    #controlBar button::after,
-    #controlBar button:hover,
-    #goalInputWrap::after,
-    #goalInputWrap:focus-within {
+    #actionButton,
+    .btn-arrow {
         animation: none !important;
         transition: none !important;
-    }
-
-    #controlBar button:hover::before,
-    #controlBar button:hover::after,
-    #goalInputWrap:hover::after,
-    #goalInputWrap:focus-within::after {
-        opacity: 0 !important;
-    }
-
-    #controlBar button:hover {
-        box-shadow: none !important;
     }
 }
 

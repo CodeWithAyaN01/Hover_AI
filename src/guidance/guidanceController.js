@@ -3,7 +3,6 @@ import { extractText } from "../renderer/ocr.js";
 import { findWord, findPhrase, findAllWords } from "../renderer/ocrSearch.js";
 import { captureCurrentScreen } from "../services/captureService.js";
 import { screen } from "electron";
-import { hideOverlay, showOverlay } from "../services/overlayService.js";
 
 let guidanceSession = null;
 
@@ -30,10 +29,10 @@ export async function runGuidance() {
 
         console.log(guidanceSession.goal); // testing the goal
     
-        hideOverlay()
-        await delay(20)
+        // The overlay window is excluded from screen capture (see
+        // setContentProtection in main.js), so it stays visible to the user
+        // but never shows up in the screenshot.
         const capture = await captureCurrentScreen();
-        showOverlay()
     
         // Context window []
         const previousGuidance = guidanceSession.history

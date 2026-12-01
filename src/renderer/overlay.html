@@ -41,43 +41,39 @@
             Change Goal
         </button>
 
-        <button id="closeButton" title="Close HoverAI" aria-label="Close HoverAI">
-            ×
-        </button>
+        <div class="bar-divider"></div>
 
         <button id="actionButton">
             <span class="btn-label">Start</span>
             <span class="btn-arrow">
-                <svg width="14" height="14" viewBox="0 0 14 14" fill="none" xmlns="http://www.w3.org/2000/svg">
+                <svg width="16" height="16" viewBox="0 0 14 14" fill="none" xmlns="http://www.w3.org/2000/svg">
                     <path d="M3 7H11M11 7L7.5 3.5M11 7L7.5 10.5" stroke="white" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/>
                 </svg>
             </span>
         </button>
 
+        <button id="closeButton" title="Close HoverAI" aria-label="Close HoverAI">
+            ×
+        </button>
+
     </div>
 
-    <!-- Existing Pointer: gradient cursor-arrow -->
+    <!-- Pointer: clean blue arrow with a thin white outline and a pulsing ring at the tip -->
     <div id="pointer">
         <svg viewBox="0 0 40 40" xmlns="http://www.w3.org/2000/svg">
             <defs>
-                <linearGradient id="cursorStroke" x1="4" y1="2" x2="34" y2="36" gradientUnits="userSpaceOnUse">
-                    <stop offset="0%" stop-color="#4f7cff"/>
-                    <stop offset="35%" stop-color="#a855f7"/>
-                    <stop offset="70%" stop-color="#ec4899"/>
-                    <stop offset="100%" stop-color="#fb7185"/>
-                </linearGradient>
-                <linearGradient id="cursorFill" x1="6" y1="4" x2="30" y2="32" gradientUnits="userSpaceOnUse">
-                    <stop offset="0%" stop-color="#dfe6ff" stop-opacity="0.85"/>
-                    <stop offset="100%" stop-color="#fbd9e8" stop-opacity="0.85"/>
+                <linearGradient id="cursorFill" x1="4" y1="4" x2="24" y2="35" gradientUnits="userSpaceOnUse">
+                    <stop offset="0%" stop-color="#5aaeff"/>
+                    <stop offset="100%" stop-color="#2f78ec"/>
                 </linearGradient>
             </defs>
             <path
-                d="M8 4 L33 22 L21 24 L27 34 L21 37 L15 27 L8 34 Z"
+                d="M4 4 L4 31 L11 24.5 L15.5 35 L20.5 33 L16 22.8 L25.5 22.8 Z"
                 fill="url(#cursorFill)"
-                stroke="url(#cursorStroke)"
-                stroke-width="4.5"
+                stroke="#ffffff"
+                stroke-width="3"
                 stroke-linejoin="round"
-                stroke-linecap="round"
+                paint-order="stroke"
             />
         </svg>
     </div>

@@ -106,6 +106,10 @@ function createOverlayWindow() {
         forward: true
     });
 
+    // Visible to the user, but excluded from screen capture (Windows: WDA_EXCLUDEFROMCAPTURE),
+    // so the pill and pointer never appear in the screenshot sent to the AI.
+    overlayWindow.setContentProtection(true);
+
     overlayWindow.loadFile(
         path.join(
             __dirname,
