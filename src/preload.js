@@ -53,8 +53,17 @@ contextBridge.exposeInMainWorld(
             );
 
         },
-        nextGuidance: () => {
-            return ipcRenderer.invoke("overlay:next-guidance");
+        nextGuidance: (userRequest) => {
+            return ipcRenderer.invoke("overlay:next-guidance", userRequest);
+        },
+        synthesizeSpeech: (text) => {
+            return ipcRenderer.invoke("synthesize-speech", text);
+        },
+        askFollowUp: (question) => {
+            return ipcRenderer.invoke("overlay:ask-followup", question);
+        },
+        clearGuidance: () => {
+            return ipcRenderer.invoke("overlay:clear-guidance");
         },
         closeApplication: () => {
             return ipcRenderer.invoke("close-application");

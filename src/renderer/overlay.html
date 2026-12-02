@@ -37,6 +37,13 @@
         </button>
 
 
+        <button id="chatToggleButton" title="Show / hide session chat" aria-label="Show or hide session chat" aria-expanded="false" aria-controls="chatPanel">
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
+                <path d="M21 12c0 4.14-4.03 7.5-9 7.5-1.12 0-2.2-.17-3.19-.49L4 20.5l1.4-3.7C3.9 15.6 3 13.9 3 12c0-4.14 4.03-7.5 9-7.5s9 3.36 9 7.5Z" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round"/>
+            </svg>
+            <span id="chatBadge" hidden>0</span>
+        </button>
+
         <button id="changeGoalButton" hidden>
             Change Goal
         </button>
@@ -57,6 +64,47 @@
         </button>
 
     </div>
+
+    <!-- Floating session chat: keeps every goal and HoverAI response of the session -->
+    <aside id="chatPanel" aria-label="Session chat" aria-hidden="true">
+
+        <header id="chatHeader">
+            <div class="chat-grip" aria-hidden="true">
+                <span class="dot"></span>
+                <span class="dot"></span>
+            </div>
+
+            <span id="chatTitle">Session</span>
+
+            <button id="chatNewButton" title="End this session and start a new one" aria-label="Start a new session">
+                <svg width="14" height="14" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
+                    <path d="M12 5v14M5 12h14" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/>
+                </svg>
+                <span id="chatNewLabel">Start session</span>
+            </button>
+
+            <button id="chatCloseButton" title="Hide chat" aria-label="Hide chat">×</button>
+        </header>
+
+        <div id="chatMessages" role="log" aria-live="polite"></div>
+
+        <!-- Follow-up questions: only available inside an active session -->
+        <form id="chatForm" autocomplete="off">
+            <input
+                id="chatInput"
+                type="text"
+                placeholder="Start a session to ask follow-ups"
+                aria-label="Ask a follow-up question"
+                disabled
+            >
+            <button id="chatSendButton" type="submit" title="Send" aria-label="Send follow-up" disabled>
+                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
+                    <path d="M5 12h14M13 6l6 6-6 6" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
+                </svg>
+            </button>
+        </form>
+
+    </aside>
 
     <!-- Pointer: clean blue arrow with a thin white outline and a pulsing ring at the tip -->
     <div id="pointer">

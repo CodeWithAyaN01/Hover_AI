@@ -7,9 +7,9 @@ import { extractText, initializeOCR } from "./renderer/ocr.js";
 import { captureCurrentScreen } from "./services/captureService.js"
 import { analyzeScreen } from "./renderer/ai.js"
 import { setOverlayWindow } from "./services/overlayService.js";
-import {startGuidance,nextGuidance} from "./guidance/guidanceController.js";
+import {startGuidance,nextGuidance,clearGuidance,askFollowUp} from "./guidance/guidanceController.js";
 import {saveApiKey,saveSelectedModel, getApiKey} from "./services/configService.js";
-import {testGemini,getAvailableModels} from "./renderer/ai.js";
+import {testGemini,getAvailableModels,synthesizeSpeech} from "./renderer/ai.js";
 
 
 const __filename = fileURLToPath(import.meta.url);
@@ -198,14 +198,33 @@ ipcMain.handle("overlay:start-guidance", async (_, goal) => {
 
 });
 
-ipcMain.handle("overlay:next-guidance", async () => {
+ipcMain.handle("overlay:next-guidance", async (_, userRequest) => {
 
-    const guidance = await nextGuidance();
+    const guidance = await nextGuidance(userRequest || null);
 
     overlayWindow.webContents.send(
         "guidance-update",
         guidance
     );
+
+});
+
+ipcMain.handle("overlay:ask-followup", async (_, question) => {
+
+    return await askFollowUp(question);
+
+});
+
+ipcMain.handle("synthesize-speech", async (_, text) => {
+
+    // a spoken line is short; cap it so a long answer can't run up the bill
+    return await synthesizeSpeech(String(text).slice(0, 600));
+
+});
+
+ipcMain.handle("overlay:clear-guidance", () => {
+
+    clearGuidance();
 
 });
 

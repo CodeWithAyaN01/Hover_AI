@@ -67,6 +67,103 @@ export async function analyzeScreen(imageBase64, prompt, words) {
     return response.text;
 }
 
+// ---------------------------------------------------------------
+// Natural voice: Gemini text-to-speech (uses the same API key)
+// ---------------------------------------------------------------
+
+const FALLBACK_TTS_MODEL = "gemini-2.5-flash-preview-tts";
+const TTS_VOICE = "Kore"; // clear, friendly; other options: Puck, Aoede, Charon...
+
+let ttsModelId = null;
+
+// Finds a Gemini TTS model that the user's key can actually use.
+async function findTtsModel(ai) {
+
+    if (ttsModelId) {
+        return ttsModelId;
+    }
+
+    const candidates = [];
+
+    try {
+
+        const models = await ai.models.list();
+
+        for await (const model of models) {
+
+            const id = model.name.replace("models/", "");
+
+            const supportsGenerateContent =
+                Array.isArray(model.supportedActions) &&
+                model.supportedActions.includes("generateContent");
+
+            if (id.includes("tts") && supportsGenerateContent) {
+                candidates.push(id);
+            }
+        }
+
+    } catch (error) {
+        console.error("Could not list TTS models:", error);
+    }
+
+    // prefer the fast "flash" one, a speech line should not take long
+    ttsModelId =
+        candidates.find((id) => id.includes("flash")) ||
+        candidates[0] ||
+        FALLBACK_TTS_MODEL;
+
+    console.log("Gemini TTS model:", ttsModelId);
+
+    return ttsModelId;
+}
+
+// Text → spoken audio. Returns { data: base64 PCM, mimeType }.
+export async function synthesizeSpeech(text) {
+
+    const ai = await getGeminiClient();
+
+    const model = await findTtsModel(ai);
+
+    const response = await ai.models.generateContent({
+
+        model,
+
+        contents: [
+            {
+                parts: [
+                    { text: `Say in a warm, clear, friendly tone: ${text}` }
+                ]
+            }
+        ],
+
+        config: {
+            responseModalities: ["AUDIO"],
+
+            speechConfig: {
+                voiceConfig: {
+                    prebuiltVoiceConfig: {
+                        voiceName: TTS_VOICE
+                    }
+                }
+            }
+        }
+    });
+
+    const audio =
+        response.candidates?.[0]?.content?.parts?.find(
+            (part) => part.inlineData
+        )?.inlineData;
+
+    if (!audio?.data) {
+        throw new Error("Gemini returned no audio.");
+    }
+
+    return {
+        data: audio.data,
+        mimeType: audio.mimeType || "audio/L16;codec=pcm;rate=24000"
+    };
+}
+
 export async function getAvailableModels() {
 
     const ai = await getGeminiClient();

@@ -12,6 +12,19 @@ const changeKeyButton = document.getElementById("changeKeyBtn");
 const cancelKeyButton = document.getElementById("cancelKeyBtn");
 
 
+// Status banners: state is "info" | "success" | "error"; an empty message hides it
+function setStatus(element, message, state = "info") {
+
+    element.textContent = message;
+    element.dataset.state = state;
+
+    // restart the entrance animation on every update
+    element.classList.remove("status-anim");
+    void element.offsetWidth;
+    element.classList.add("status-anim");
+}
+
+
 // Show / Hide API Key
 toggleKeyButton.addEventListener("click", () => {
 
@@ -31,14 +44,13 @@ connectButton.addEventListener("click", async () => {
     const apiKey = apiKeyInput.value.trim();
 
     if (!apiKey) {
-        statusElement.textContent =
-            "Please enter your Gemini API key.";
+        setStatus(statusElement, "Please enter your Gemini API key.", "error");
         return;
     }
 
     connectButton.disabled = true;
     connectButton.textContent = "Connecting...";
-    statusElement.textContent = "Connecting to Gemini...";
+    setStatus(statusElement, "Connecting to Gemini...", "info");
 
     // Remember the current key so a bad replacement can be rolled back
     let previousKey = null;
@@ -62,11 +74,13 @@ connectButton.addEventListener("click", async () => {
         modelSetup.hidden = false;
         cancelKeyButton.hidden = true;
 
-        statusElement.textContent =
-            "Gemini connected successfully.";
+        setStatus(statusElement, "Gemini connected successfully.", "success");
 
-        modelStatus.textContent =
-            "API key updated. Pick a model and continue.";
+        setStatus(
+            modelStatus,
+            "API key updated. Pick a model and continue.",
+            "success"
+        );
 
     } catch (error) {
 
@@ -91,7 +105,7 @@ connectButton.addEventListener("click", async () => {
             }
         }
 
-        statusElement.textContent = message;
+        setStatus(statusElement, message, "error");
 
     } finally {
 
@@ -145,6 +159,14 @@ function renderTabs() {
 
     modelTabs.replaceChildren();
 
+    // sliding pill behind the active tab
+    const indicator = document.createElement("span");
+
+    indicator.className = "model-tab-indicator";
+    indicator.setAttribute("aria-hidden", "true");
+
+    modelTabs.appendChild(indicator);
+
     TAB_ORDER.forEach((tab) => {
 
         const count = modelsForTab(tab).length;
@@ -157,6 +179,7 @@ function renderTabs() {
 
         button.type = "button";
         button.className = "model-tab";
+        button.dataset.tab = tab;
         button.setAttribute("role", "tab");
         button.setAttribute("aria-selected", String(tab === activeTab));
         button.textContent = tab;
@@ -169,13 +192,55 @@ function renderTabs() {
         button.appendChild(badge);
 
         button.addEventListener("click", () => {
+
+            if (tab === activeTab) {
+                return;
+            }
+
             activeTab = tab;
-            renderTabs();
+
+            // keep the buttons so the indicator can slide between them
+            modelTabs.querySelectorAll(".model-tab").forEach((item) => {
+                item.setAttribute(
+                    "aria-selected",
+                    String(item.dataset.tab === activeTab)
+                );
+            });
+
+            moveTabIndicator(true);
             renderList();
         });
 
         modelTabs.appendChild(button);
     });
+}
+
+
+function moveTabIndicator(animate) {
+
+    const indicator = modelTabs.querySelector(".model-tab-indicator");
+    const active = modelTabs.querySelector('.model-tab[aria-selected="true"]');
+
+    if (!indicator || !active || modelPopover.hidden) {
+        return;
+    }
+
+    if (!animate) {
+        indicator.style.transition = "none";
+    }
+
+    indicator.style.width = `${active.offsetWidth}px`;
+    indicator.style.height = `${active.offsetHeight}px`;
+    indicator.style.transform =
+        `translate(${active.offsetLeft}px, ${active.offsetTop}px)`;
+
+    if (!animate) {
+        // flush so the next change transitions normally
+        indicator.getBoundingClientRect();
+        indicator.style.transition = "";
+    }
+
+    indicator.classList.add("ready");
 }
 
 
@@ -197,12 +262,15 @@ function renderList() {
         return;
     }
 
-    models.forEach((model) => {
+    models.forEach((model, index) => {
 
         const option = document.createElement("button");
 
         option.type = "button";
         option.className = "model-option";
+
+        // staggered entrance (capped so long lists don't feel slow)
+        option.style.setProperty("--i", Math.min(index, 8));
         option.setAttribute("role", "option");
         option.setAttribute(
             "aria-selected",
@@ -250,7 +318,7 @@ function selectModel(id) {
 
     modelTriggerLabel.textContent = model.name;
 
-    modelStatus.textContent = `Selected: ${model.name}`;
+    setStatus(modelStatus, `Selected: ${model.name}`, "info");
 }
 
 
@@ -266,9 +334,12 @@ function openModelPopover() {
     renderTabs();
     renderList();
 
+    modelPopover.classList.remove("closing");
     modelPopover.hidden = false;
 
     modelTrigger.setAttribute("aria-expanded", "true");
+
+    moveTabIndicator(false);
 
     const current = modelList.querySelector('[aria-selected="true"]');
 
@@ -278,20 +349,42 @@ function openModelPopover() {
 }
 
 
+function isModelPopoverOpen() {
+
+    return !modelPopover.hidden && !modelPopover.classList.contains("closing");
+}
+
+
 function closeModelPopover() {
 
-    modelPopover.hidden = true;
+    if (!isModelPopoverOpen()) {
+        return;
+    }
 
     modelTrigger.setAttribute("aria-expanded", "false");
+
+    modelPopover.classList.add("closing");
+
+    const finish = () => {
+        if (modelPopover.classList.contains("closing")) {
+            modelPopover.classList.remove("closing");
+            modelPopover.hidden = true;
+        }
+    };
+
+    modelPopover.addEventListener("animationend", finish, { once: true });
+
+    // safety net in case animationend never fires
+    setTimeout(finish, 250);
 }
 
 
 modelTrigger.addEventListener("click", () => {
 
-    if (modelPopover.hidden) {
-        openModelPopover();
-    } else {
+    if (isModelPopoverOpen()) {
         closeModelPopover();
+    } else {
+        openModelPopover();
     }
 });
 
@@ -299,14 +392,14 @@ document.addEventListener("click", (event) => {
 
     // composedPath() is captured when the click is dispatched, so it still
     // works after a handler re-rendered (and detached) the clicked element.
-    if (!modelPopover.hidden && !event.composedPath().includes(modelPicker)) {
+    if (isModelPopoverOpen() && !event.composedPath().includes(modelPicker)) {
         closeModelPopover();
     }
 });
 
 document.addEventListener("keydown", (event) => {
 
-    if (event.key === "Escape" && !modelPopover.hidden) {
+    if (event.key === "Escape" && isModelPopoverOpen()) {
         closeModelPopover();
         modelTrigger.focus();
     }
@@ -335,8 +428,11 @@ function displayModels(models) {
 
         continueButton.disabled = true;
 
-        modelStatus.textContent =
-            "No compatible Gemini models were found.";
+        setStatus(
+            modelStatus,
+            "No compatible Gemini models were found.",
+            "error"
+        );
 
         return;
     }
@@ -372,8 +468,11 @@ continueButton.addEventListener("click", async () => {
 
         await window.electronAPI.saveSelectedModel(selectedModel);
 
-        modelStatus.textContent =
-            "All set! Use the HoverAI bar at the top of your screen to start.";
+        setStatus(
+            modelStatus,
+            "All set! Use the HoverAI bar at the top of your screen to start.",
+            "success"
+        );
 
         console.log("Selected model:", selectedModel);
 
@@ -381,8 +480,7 @@ continueButton.addEventListener("click", async () => {
 
         console.error("Failed to save model:", error);
 
-        modelStatus.textContent =
-            "Failed to save selected model.";
+        setStatus(modelStatus, "Failed to save selected model.", "error");
     }
 });
 
@@ -397,8 +495,7 @@ changeKeyButton.addEventListener("click", () => {
     apiKeyInput.type = "password";
     toggleKeyButton.textContent = "Show";
 
-    statusElement.textContent =
-        "Enter a new Gemini API key.";
+    setStatus(statusElement, "Enter a new Gemini API key.", "info");
 
     apiKeyInput.focus();
 });
@@ -410,7 +507,7 @@ cancelKeyButton.addEventListener("click", () => {
     modelSetup.hidden = false;
     cancelKeyButton.hidden = true;
 
-    statusElement.textContent = "";
+    setStatus(statusElement, "");
 });
 
 getApiKeyButton.addEventListener("click", async (event) => {
@@ -441,8 +538,7 @@ async function loadSavedApiKey() {
 
             apiKeyInput.value = savedApiKey;
 
-            statusElement.textContent =
-                "Saved API key loaded.";
+            setStatus(statusElement, "Saved API key loaded.", "info");
 
         }
 

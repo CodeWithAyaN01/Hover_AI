@@ -10,7 +10,8 @@ export async function startGuidance(goal) {
     // console.log("====== NEW SESSION ======"); // test
     guidanceSession = {
         goal,
-        history: []
+        history: [],
+        followUps: []   // { question, answer } pairs asked inside this session
     };
     return await runGuidance();
 
@@ -24,7 +25,9 @@ function delay(ms) {
 
 }
 
-export async function runGuidance() {
+// `userRequest` is optional text typed in the bar during a session, e.g.
+// "where is the save button?". When present, the pointer goes to that.
+export async function runGuidance(userRequest = null) {
     try {
 
         console.log(guidanceSession.goal); // testing the goal
@@ -65,7 +68,13 @@ export async function runGuidance() {
             - If the user has already completed the previous instruction, continue with the next logical instruction.
             
             REQUEST: "${guidanceSession.goal}"
-            
+
+            ${userRequest ? `
+            LATEST USER REQUEST (typed by the user in the bar just now): "${userRequest}"
+            - This takes priority over simply continuing the plan: point to exactly what the user asks for on the current screen.
+            - Keep the overall REQUEST above in mind, and answer the explanation about this latest request.
+            ` : ""}
+
             --------------------------------------------------
             
             PREVIOUS GUIDANCE
@@ -141,6 +150,11 @@ export async function runGuidance() {
             );
         }
     
+        // remember what was asked, so later steps and follow-ups see it
+        if (userRequest) {
+            data.request = userRequest;
+        }
+
         guidanceSession.history.push(data);
         console.log("========== SESSION =========="); // testing
         console.log("History After:", guidanceSession.history.length); // test
@@ -156,12 +170,74 @@ export async function runGuidance() {
 }
 console.log(guidanceSession)
 
-export async function nextGuidance() {
+// Answers a follow-up question inside the current session.
+// It sees the goal, the steps already given, earlier follow-ups and a fresh
+// screenshot, and replies in plain text (no pointer movement).
+export async function askFollowUp(question) {
 
     if (!guidanceSession) {
         throw new Error("No active guidance session.");
     }
-    return await runGuidance();
+
+    // keep a reference: the session may be cleared while we wait for Gemini
+    const session = guidanceSession;
+
+    const capture = await captureCurrentScreen();
+
+    const steps = session.history
+        .slice(-8)
+        .map((step, index) => `${index + 1}. ${step.explanation}`)
+        .join("\n");
+
+    const earlier = session.followUps
+        .slice(-6)
+        .map(item => `User: ${item.question}\nHoverAI: ${item.answer}`)
+        .join("\n\n");
+
+    const prompt = `
+        You are HoverAI, a friendly on-screen assistant. The user is in the middle of a guided session and has a follow-up question.
+
+        Answer the question directly and briefly (1-4 sentences) in plain text.
+        - No markdown, no code fences, no JSON.
+        - Use the latest screenshot as the source of truth for what is on screen.
+        - Stay consistent with the steps already given, and mention a visible landmark if you refer to something on screen.
+        - If the question can't be answered from the screen and the session context, say what is missing.
+
+        SESSION GOAL: "${session.goal}"
+
+        STEPS GIVEN SO FAR:
+        ${steps || "None yet"}
+
+        EARLIER FOLLOW-UPS:
+        ${earlier || "None"}
+
+        FOLLOW-UP QUESTION: "${question}"
+
+        OCR DATA (text visible on screen, top-left pixel coordinates):
+    `;
+
+    const answer = (
+        await analyzeScreen(capture.image, prompt, capture.words)
+    ).trim();
+
+    session.followUps.push({ question, answer });
+
+    return answer;
+}
+
+// Ends the current session so the next goal starts with an empty history.
+export function clearGuidance() {
+
+    guidanceSession = null;
+
+}
+
+export async function nextGuidance(userRequest = null) {
+
+    if (!guidanceSession) {
+        throw new Error("No active guidance session.");
+    }
+    return await runGuidance(userRequest);
 
 }
 
