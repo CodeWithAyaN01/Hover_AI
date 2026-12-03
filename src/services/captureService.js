@@ -1,6 +1,6 @@
 
 import { screen, desktopCapturer } from "electron";
-import { extractText } from "../renderer/ocr.js";
+import { extractText, compactOcr } from "../renderer/ocr.js";
 
 export async function captureCurrentScreen() {
 
@@ -30,10 +30,14 @@ export async function captureCurrentScreen() {
 
     // OCR calling 
     
-    const words = await extractText(ocrBuffer)
+    const rawWords = await extractText(ocrBuffer)
 
-    console.log("Detected Words:");
-    console.log(words.map(word => word.text));
+    // phrases with center positions in screen %, much smaller in the prompt
+    const { width: ocrWidth, height: ocrHeight } = enlarged.getSize();
+
+    const words = compactOcr(rawWords, ocrWidth, ocrHeight);
+
+    console.log(`OCR: ${rawWords.length} words -> ${words.length} entries`);
 
     // Maintain aspect ratio
     const targetHeight = 720;

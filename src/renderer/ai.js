@@ -133,9 +133,10 @@ export async function analyzeScreen(imageBase64, prompt, words, signal) {
 
     console.log("Gemini Model Used:", model);
 
-    const ocrContext = words.map(word =>
-        `Text="${word.text}", x=${word.x}, y=${word.y}, width=${word.width}, height=${word.height}`
-    ).join("\n");
+    // one compact line per phrase: "Save As @12.3,4.5" (center, screen %)
+    const ocrContext = (words || [])
+        .map((entry) => `${entry.text} @${entry.x},${entry.y}`)
+        .join("\n");
 
     const response = await withRetry((abortSignal) => ai.models.generateContent({
 
@@ -148,7 +149,7 @@ export async function analyzeScreen(imageBase64, prompt, words, signal) {
                 parts: [
 
                     {
-                        text: `${prompt} OCR Data:${ocrContext}`
+                        text: `${prompt}\n\nOCR DATA (text @x,y):\n${ocrContext || "None"}`
                     },
 
                     {
@@ -252,7 +253,10 @@ function buildSpeechRequest(model, text) {
         contents: [
             {
                 parts: [
-                    { text: `Say in a warm, clear, friendly tone: ${text}` }
+                    // only the line itself: the 3.x TTS models read any style
+                    // instruction aloud ("Say in a warm tone: ..."), the voice
+                    // (TTS_VOICE) already sets the tone
+                    { text }
                 ]
             }
         ],

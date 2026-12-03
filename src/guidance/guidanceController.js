@@ -117,30 +117,16 @@ export async function runGuidance(userRequest = null) {
             - explanation starts with a verb (Click, Open, Toggle, Select, Hover) and names a nearby landmark.
             - No markdown/code fences in output.
     
-            OCR DATA:
-            Each entry: Text (x, y, width, height) — top-left pixel coords.
-            - Use the screenshot for layout/icon context; use OCR coordinates for anything with visible text (more accurate than visual estimation).
-            - Prefer OCR position over visual estimate when they disagree on text elements.
-            - Icons with no text: use screenshot only.
-            - Ignore OCR entries unrelated to the request.
-    
-            
-            OCR Data format:
-    
-            Text="<content>", x=<left>, y=<top>, width=<width>, height=<height>, confidence=<score>
-    
-            - x and y are the top-left pixel coordinates.
-            - width and height define the OCR bounding box.
-            - confidence indicates OCR certainty.
-
-            IMPORTANT INFO BELOW
-            OCR FALLBACK WITH GEMINI ITSELF:
-            - DONT GIVE (0, 0) COORDINATES IF NOT FOUND SOMETHING GIVE THE APPROX COORDINATES TO THE CLICKING AREA
-            - OCR may miss some visible text or contain recognition errors.
-            - If the requested text is not present in the OCR data but is clearly visible in the screenshot, use the screenshot to locate it.
-            - Treat OCR as an additional source of evidence, not the only source of truth.
-
-            OCR Data:
+            OCR DATA (given after this prompt):
+            - One line per piece of visible text: <text> @<x>,<y>
+            - x,y is the CENTER of that text in the same percentages as targetPercentX/Y,
+              so for a text target you can use them directly.
+            - Use the screenshot for layout and icons (icons have no OCR entry).
+            - Prefer the OCR position over your visual estimate for text targets.
+            - OCR may miss or misread text: if the target is clearly visible in the
+              screenshot but not in OCR, locate it from the screenshot.
+            - Never answer (0, 0); if unsure, give the approximate clickable area.
+            - Ignore entries unrelated to the request.
         `
     
         const result = await analyzeScreen(
@@ -241,7 +227,8 @@ export async function askFollowUp(question) {
 
         FOLLOW-UP QUESTION: "${question}"
 
-        OCR DATA (text visible on screen, top-left pixel coordinates):
+        OCR DATA (given after this prompt) is the text visible on screen: <text> @<x>,<y>
+        with x,y the center of that text in screen percentages (0-100, top-left origin).
     `;
 
     const answer = (
