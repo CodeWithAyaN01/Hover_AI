@@ -56,8 +56,14 @@ contextBridge.exposeInMainWorld(
         nextGuidance: (userRequest) => {
             return ipcRenderer.invoke("overlay:next-guidance", userRequest);
         },
-        synthesizeSpeech: (text) => {
-            return ipcRenderer.invoke("synthesize-speech", text);
+        streamSpeech: (id, text) => {
+            return ipcRenderer.invoke("stream-speech", id, text);
+        },
+        onSpeechChunk: (callback) => {
+            ipcRenderer.on("speech-chunk", (_, data) => callback(data));
+        },
+        warmUpSpeech: () => {
+            return ipcRenderer.invoke("warm-up-speech");
         },
         askFollowUp: (question) => {
             return ipcRenderer.invoke("overlay:ask-followup", question);

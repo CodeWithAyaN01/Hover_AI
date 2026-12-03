@@ -9,7 +9,7 @@ import { analyzeScreen } from "./renderer/ai.js"
 import { setOverlayWindow } from "./services/overlayService.js";
 import {startGuidance,nextGuidance,clearGuidance,askFollowUp} from "./guidance/guidanceController.js";
 import {saveApiKey,saveSelectedModel, getApiKey} from "./services/configService.js";
-import {testGemini,getAvailableModels,synthesizeSpeech} from "./renderer/ai.js";
+import {testGemini,getAvailableModels,streamSpeech,warmUpSpeech} from "./renderer/ai.js";
 
 
 const __filename = fileURLToPath(import.meta.url);
@@ -215,11 +215,27 @@ ipcMain.handle("overlay:ask-followup", async (_, question) => {
 
 });
 
-ipcMain.handle("synthesize-speech", async (_, text) => {
+// Speech streams back piece by piece ("speech-chunk") so playback can start
+// after the first piece; the invoke resolves when the whole line was sent.
+ipcMain.handle("stream-speech", async (event, id, text) => {
 
     // a spoken line is short; cap it so a long answer can't run up the bill
-    return await synthesizeSpeech(String(text).slice(0, 600));
+    await streamSpeech(String(text).slice(0, 600), (audio) => {
 
+        if (!event.sender.isDestroyed()) {
+            event.sender.send("speech-chunk", { id, ...audio });
+        }
+    });
+});
+
+// Called once when the overlay loads; a missing API key is not an error here.
+ipcMain.handle("warm-up-speech", async () => {
+
+    try {
+        await warmUpSpeech();
+    } catch (error) {
+        console.warn("Speech warm-up skipped:", error.message);
+    }
 });
 
 ipcMain.handle("overlay:clear-guidance", () => {

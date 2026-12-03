@@ -117,14 +117,9 @@ async function findTtsModel(ai) {
     return ttsModelId;
 }
 
-// Text → spoken audio. Returns { data: base64 PCM, mimeType }.
-export async function synthesizeSpeech(text) {
+function buildSpeechRequest(model, text) {
 
-    const ai = await getGeminiClient();
-
-    const model = await findTtsModel(ai);
-
-    const response = await ai.models.generateContent({
+    return {
 
         model,
 
@@ -147,7 +142,10 @@ export async function synthesizeSpeech(text) {
                 }
             }
         }
-    });
+    };
+}
+
+function audioFromResponse(response) {
 
     const audio =
         response.candidates?.[0]?.content?.parts?.find(
@@ -155,13 +153,76 @@ export async function synthesizeSpeech(text) {
         )?.inlineData;
 
     if (!audio?.data) {
-        throw new Error("Gemini returned no audio.");
+        return null;
     }
 
     return {
         data: audio.data,
         mimeType: audio.mimeType || "audio/L16;codec=pcm;rate=24000"
     };
+}
+
+// Gets the client and the TTS model ready (and the connection warm) before the
+// first line is spoken, so that line doesn't pay for the lookup.
+export async function warmUpSpeech() {
+
+    const ai = await getGeminiClient();
+
+    await findTtsModel(ai);
+}
+
+// Text → spoken audio, delivered in pieces as Gemini produces them, so the
+// voice can start after the FIRST piece instead of after the whole line.
+// onChunk({ data: base64 PCM, mimeType }) is called for every piece.
+export async function streamSpeech(text, onChunk) {
+
+    const ai = await getGeminiClient();
+
+    const model = await findTtsModel(ai);
+
+    let sentAny = false;
+
+    try {
+
+        const stream = await ai.models.generateContentStream(
+            buildSpeechRequest(model, text)
+        );
+
+        for await (const chunk of stream) {
+
+            const audio = audioFromResponse(chunk);
+
+            if (audio) {
+                sentAny = true;
+                onChunk(audio);
+            }
+        }
+
+        if (!sentAny) {
+            throw new Error("Gemini returned no audio.");
+        }
+
+    } catch (error) {
+
+        // part of the line already played: nothing clean to retry
+        if (sentAny) {
+            throw error;
+        }
+
+        console.warn("TTS streaming failed, trying one request:", error.message);
+
+        const response = await ai.models.generateContent(
+            buildSpeechRequest(model, text)
+        );
+
+        const audio = audioFromResponse(response);
+
+        if (!audio) {
+            throw new Error("Gemini returned no audio.");
+        }
+
+        onChunk(audio);
+    }
 }
 
 export async function getAvailableModels() {
