@@ -124,6 +124,35 @@ async function withRetry(attempt, {
     }
 }
 
+// ---------------------------------------------------------------
+// Thinking off: pointing at a button doesn't need reasoning, and thinking
+// tokens are billed as output and add seconds to every step.
+// ---------------------------------------------------------------
+
+// models that rejected the setting below; they're called without it
+const noThinkingConfig = new Set();
+
+function thinkingConfigFor(model) {
+
+    if (noThinkingConfig.has(model)) {
+        return null;
+    }
+
+    const isGemini2 = /^gemini-2\./.test(model);
+
+    // "pro" models can't switch thinking off: use the lowest they allow
+    if (model.includes("pro")) {
+        return isGemini2 ? { thinkingBudget: 128 } : { thinkingLevel: "LOW" };
+    }
+
+    // 2.x flash: budget 0 = off. 3.x flash: MINIMAL = (almost) off
+    return isGemini2 ? { thinkingBudget: 0 } : { thinkingLevel: "MINIMAL" };
+}
+
+function isThinkingConfigRejected(error) {
+    return error?.status === 400 && /thinking/i.test(error?.message || "");
+}
+
 // Screen Image → Gemini Vision Analysis
 export async function analyzeScreen(imageBase64, prompt, words, signal) {
 
@@ -138,7 +167,7 @@ export async function analyzeScreen(imageBase64, prompt, words, signal) {
         .map((entry) => `${entry.text} @${entry.x},${entry.y}`)
         .join("\n");
 
-    const response = await withRetry((abortSignal) => ai.models.generateContent({
+    const request = (abortSignal) => ({
 
         model,
 
@@ -165,10 +194,41 @@ export async function analyzeScreen(imageBase64, prompt, words, signal) {
 
         config: {
             temperature: 0.3,
+            ...(thinkingConfigFor(model) && { thinkingConfig: thinkingConfigFor(model) }),
             abortSignal
         }
+    });
 
-    }), { signal, label: "Gemini vision" });
+    const call = () => withRetry(
+        (abortSignal) => ai.models.generateContent(request(abortSignal)),
+        { signal, label: "Gemini vision" }
+    );
+
+    let response;
+
+    try {
+        response = await call();
+
+    } catch (error) {
+
+        if (!isThinkingConfigRejected(error) || noThinkingConfig.has(model)) {
+            throw error;
+        }
+
+        // an older/unknown model that doesn't take the setting: send without it
+        console.warn(`${model} rejected the thinking setting, sending without it.`);
+
+        noThinkingConfig.add(model);
+
+        response = await call();
+    }
+
+    const usage = response.usageMetadata || {};
+
+    console.log(
+        `Gemini tokens: prompt ${usage.promptTokenCount ?? "?"}, ` +
+        `thinking ${usage.thoughtsTokenCount ?? 0}, output ${usage.candidatesTokenCount ?? "?"}`
+    );
 
     return response.text;
 }
