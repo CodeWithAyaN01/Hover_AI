@@ -202,6 +202,10 @@ ipcMain.handle("overlay:next-guidance", async (_, userRequest) => {
 
     const guidance = await nextGuidance(userRequest || null);
 
+    if (!guidance) {
+        return; // cancelled: the session was cleared or replaced meanwhile
+    }
+
     overlayWindow.webContents.send(
         "guidance-update",
         guidance

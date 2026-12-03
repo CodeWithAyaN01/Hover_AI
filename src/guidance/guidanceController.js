@@ -1,4 +1,4 @@
-import { analyzeScreen } from "../renderer/ai.js";
+import { analyzeScreen, isCancelled } from "../renderer/ai.js";
 import { extractText } from "../renderer/ocr.js";
 import { findWord, findPhrase, findAllWords } from "../renderer/ocrSearch.js";
 import { captureCurrentScreen } from "../services/captureService.js";
@@ -8,8 +8,12 @@ let guidanceSession = null;
 
 export async function startGuidance(goal) {
     // console.log("====== NEW SESSION ======"); // test
+    // a new goal cancels whatever the previous session still has in flight
+    guidanceSession?.controller.abort();
+
     guidanceSession = {
         goal,
+        controller: new AbortController(), // aborted by clearGuidance / a new goal
         history: [],
         followUps: []   // { question, answer } pairs asked inside this session
     };
@@ -28,17 +32,29 @@ function delay(ms) {
 // `userRequest` is optional text typed in the bar during a session, e.g.
 // "where is the save button?". When present, the pointer goes to that.
 export async function runGuidance(userRequest = null) {
+
+    // keep a reference: the session may be cleared/replaced while we wait
+    const session = guidanceSession;
+
+    if (!session) {
+        throw new Error("No active guidance session.");
+    }
+
     try {
 
-        console.log(guidanceSession.goal); // testing the goal
+        console.log(session.goal); // testing the goal
     
         // The overlay window is excluded from screen capture (see
         // setContentProtection in main.js), so it stays visible to the user
         // but never shows up in the screenshot.
         const capture = await captureCurrentScreen();
+
+        if (session.controller.signal.aborted) {
+            return null; // cleared while capturing
+        }
     
         // Context window []
-        const previousGuidance = guidanceSession.history
+        const previousGuidance = session.history
         .slice(-5)
         .map(step => JSON.stringify(step, null, 2))
         .join("\n\n");
@@ -67,7 +83,7 @@ export async function runGuidance(userRequest = null) {
             - The latest screenshot is always the source of truth.
             - If the user has already completed the previous instruction, continue with the next logical instruction.
             
-            REQUEST: "${guidanceSession.goal}"
+            REQUEST: "${session.goal}"
 
             ${userRequest ? `
             LATEST USER REQUEST (typed by the user in the bar just now): "${userRequest}"
@@ -130,7 +146,8 @@ export async function runGuidance(userRequest = null) {
         const result = await analyzeScreen(
         capture.image,
         prompt,
-        capture.words
+        capture.words,
+        session.controller.signal
     );
         const data = JSON.parse(result);
         console.log(data) // testing
@@ -155,18 +172,25 @@ export async function runGuidance(userRequest = null) {
             data.request = userRequest;
         }
 
-        guidanceSession.history.push(data);
+        session.history.push(data);
         console.log("========== SESSION =========="); // testing
-        console.log("History After:", guidanceSession.history.length); // test
+        console.log("History After:", session.history.length); // test
     
         // console.log(guidanceSession);
         return data;
     }catch(error) {
+
+        // cancelled on purpose (session cleared / replaced): not an error
+        if (isCancelled(error)) {
+            console.log("Guidance request cancelled.");
+            return null;
+        }
+
         console.error("Gemini Error:", error);
         throw error;
     }
 
-    // console.log("History Before:", guidanceSession.history.length); // test
+    // console.log("History Before:", session.history.length); // test
 }
 console.log(guidanceSession)
 
@@ -183,6 +207,10 @@ export async function askFollowUp(question) {
     const session = guidanceSession;
 
     const capture = await captureCurrentScreen();
+
+    if (session.controller.signal.aborted) {
+        throw new Error("Request cancelled");
+    }
 
     const steps = session.history
         .slice(-8)
@@ -217,7 +245,7 @@ export async function askFollowUp(question) {
     `;
 
     const answer = (
-        await analyzeScreen(capture.image, prompt, capture.words)
+        await analyzeScreen(capture.image, prompt, capture.words, session.controller.signal)
     ).trim();
 
     session.followUps.push({ question, answer });
@@ -227,6 +255,9 @@ export async function askFollowUp(question) {
 
 // Ends the current session so the next goal starts with an empty history.
 export function clearGuidance() {
+
+    // cancel any Gemini call still running for this session
+    guidanceSession?.controller.abort();
 
     guidanceSession = null;
 

@@ -20,8 +20,112 @@ async function getGeminiClient() {
 }
 
 
+// ---------------------------------------------------------------
+// Timeout, cancellation and retry for every Gemini call
+// ---------------------------------------------------------------
+
+export class CancelledError extends Error {
+    constructor() {
+        super("Request cancelled");
+        this.name = "CancelledError";
+    }
+}
+
+const VISION_TIMEOUT_MS = 45000;   // screenshot + OCR prompt: slow but bounded
+const TTS_TIMEOUT_MS = 20000;      // a short spoken line should be quick
+const SHORT_TIMEOUT_MS = 15000;    // connection test
+const MAX_RETRIES = 2;             // 1 try + 2 retries
+const RETRYABLE_STATUS = new Set([408, 429, 500, 502, 503, 504]);
+
+export function isCancelled(error) {
+    return error instanceof CancelledError;
+}
+
+function isNetworkError(error) {
+    return (
+        error?.status === undefined &&
+        (error?.name === "TypeError" ||
+            /fetch failed|network|ECONNRESET|ETIMEDOUT|ENOTFOUND|EAI_AGAIN/i.test(
+                error?.message || ""
+            ))
+    );
+}
+
+function sleep(ms, signal) {
+
+    return new Promise((resolve, reject) => {
+
+        const onAbort = () => {
+            clearTimeout(timer);
+            reject(new CancelledError());
+        };
+
+        const timer = setTimeout(() => {
+            signal?.removeEventListener("abort", onAbort);
+            resolve();
+        }, ms);
+
+        signal?.addEventListener("abort", onAbort, { once: true });
+    });
+}
+
+// Runs attempt(signal). The signal given to attempt aborts on timeout OR when
+// the caller's `signal` aborts (cancel). Timeouts, 429/5xx and network errors
+// are retried with exponential backoff; cancelling stops everything at once.
+async function withRetry(attempt, {
+    signal,
+    timeoutMs = VISION_TIMEOUT_MS,
+    retries = MAX_RETRIES,
+    shouldRetry = () => true,
+    label = "Gemini"
+} = {}) {
+
+    for (let tryNumber = 0; ; tryNumber++) {
+
+        if (signal?.aborted) {
+            throw new CancelledError();
+        }
+
+        const timeout = AbortSignal.timeout(timeoutMs);
+        const combined = signal ? AbortSignal.any([signal, timeout]) : timeout;
+
+        try {
+            return await attempt(combined);
+
+        } catch (error) {
+
+            if (signal?.aborted) {
+                throw new CancelledError();
+            }
+
+            const timedOut = timeout.aborted;
+
+            const retryable =
+                timedOut ||
+                RETRYABLE_STATUS.has(error?.status) ||
+                isNetworkError(error);
+
+            if (!retryable || tryNumber >= retries || !shouldRetry(error)) {
+
+                throw timedOut
+                    ? new Error(`${label} request timed out after ${timeoutMs / 1000}s`)
+                    : error;
+            }
+
+            const wait = 1000 * 2 ** tryNumber + Math.random() * 300;
+
+            console.warn(
+                `${label} call failed (${timedOut ? "timeout" : error.status || error.message}), ` +
+                `retry ${tryNumber + 1}/${retries} in ${Math.round(wait)}ms`
+            );
+
+            await sleep(wait, signal);
+        }
+    }
+}
+
 // Screen Image → Gemini Vision Analysis
-export async function analyzeScreen(imageBase64, prompt, words) {
+export async function analyzeScreen(imageBase64, prompt, words, signal) {
 
     const ai = await getGeminiClient();
 
@@ -33,7 +137,7 @@ export async function analyzeScreen(imageBase64, prompt, words) {
         `Text="${word.text}", x=${word.x}, y=${word.y}, width=${word.width}, height=${word.height}`
     ).join("\n");
 
-    const response = await ai.models.generateContent({
+    const response = await withRetry((abortSignal) => ai.models.generateContent({
 
         model,
 
@@ -59,10 +163,11 @@ export async function analyzeScreen(imageBase64, prompt, words) {
         ],
 
         config: {
-            temperature: 0.3
+            temperature: 0.3,
+            abortSignal
         }
 
-    });
+    }), { signal, label: "Gemini vision" });
 
     return response.text;
 }
@@ -71,10 +176,35 @@ export async function analyzeScreen(imageBase64, prompt, words) {
 // Natural voice: Gemini text-to-speech (uses the same API key)
 // ---------------------------------------------------------------
 
-const FALLBACK_TTS_MODEL = "gemini-2.5-flash-preview-tts";
-const TTS_VOICE = "Kore"; // clear, friendly; other options: Puck, Aoede, Charon...
+const FALLBACK_TTS_MODEL = "gemini-3.8-flash-tts";
+
+// Female voices that sound good: "Aoede" (breezy, natural), "Sulafat" (warm),
+// "Leda" (youthful), "Kore" (firm), "Zephyr" (bright), "Vindemiatrix" (gentle).
+const TTS_VOICE = "Aoede";
 
 let ttsModelId = null;
+
+// Newest "flash" model wins (3.x streams the first audio in ~0.6s, the old
+// 2.5 preview needs ~3.5s and doesn't really stream). "pro" is slow, "lite"
+// is only picked when it is the only one of its version.
+function pickFastestTtsModel(ids) {
+
+    const score = (id) => {
+
+        const version = Number(/gemini-(d+(?:.d+)?)/.exec(id)?.[1] || 0);
+
+        let points = version * 10;
+
+        if (id.includes("flash")) points += 5;
+        if (id.includes("lite")) points -= 1;
+        if (id.includes("pro")) points -= 100;
+        if (id.includes("preview")) points -= 0.5;
+
+        return points;
+    };
+
+    return [...ids].sort((a, b) => score(b) - score(a))[0] || null;
+}
 
 // Finds a Gemini TTS model that the user's key can actually use.
 async function findTtsModel(ai) {
@@ -106,11 +236,7 @@ async function findTtsModel(ai) {
         console.error("Could not list TTS models:", error);
     }
 
-    // prefer the fast "flash" one, a speech line should not take long
-    ttsModelId =
-        candidates.find((id) => id.includes("flash")) ||
-        candidates[0] ||
-        FALLBACK_TTS_MODEL;
+    ttsModelId = pickFastestTtsModel(candidates) || FALLBACK_TTS_MODEL;
 
     console.log("Gemini TTS model:", ttsModelId);
 
@@ -174,46 +300,67 @@ export async function warmUpSpeech() {
 // Text → spoken audio, delivered in pieces as Gemini produces them, so the
 // voice can start after the FIRST piece instead of after the whole line.
 // onChunk({ data: base64 PCM, mimeType }) is called for every piece.
-export async function streamSpeech(text, onChunk) {
+export async function streamSpeech(text, onChunk, signal) {
 
     const ai = await getGeminiClient();
 
     const model = await findTtsModel(ai);
 
+    const request = buildSpeechRequest(model, text);
+
     let sentAny = false;
 
     try {
 
-        const stream = await ai.models.generateContentStream(
-            buildSpeechRequest(model, text)
-        );
+        // retried only while nothing was sent: replaying would repeat audio
+        await withRetry(async (abortSignal) => {
 
-        for await (const chunk of stream) {
+            const stream = await ai.models.generateContentStream({
+                ...request,
+                config: { ...request.config, abortSignal }
+            });
 
-            const audio = audioFromResponse(chunk);
+            for await (const chunk of stream) {
 
-            if (audio) {
-                sentAny = true;
-                onChunk(audio);
+                const audio = audioFromResponse(chunk);
+
+                if (audio) {
+                    sentAny = true;
+                    onChunk(audio);
+                }
             }
-        }
 
-        if (!sentAny) {
-            throw new Error("Gemini returned no audio.");
-        }
+            if (!sentAny) {
+                throw new Error("Gemini returned no audio.");
+            }
+
+        }, {
+            signal,
+            timeoutMs: TTS_TIMEOUT_MS,
+            retries: 1,
+            shouldRetry: () => !sentAny,
+            label: "Gemini TTS stream"
+        });
 
     } catch (error) {
 
-        // part of the line already played: nothing clean to retry
-        if (sentAny) {
+        // cancelled, or part of the line already played: nothing clean to retry
+        if (isCancelled(error) || sentAny) {
             throw error;
         }
 
         console.warn("TTS streaming failed, trying one request:", error.message);
 
-        const response = await ai.models.generateContent(
-            buildSpeechRequest(model, text)
-        );
+        const response = await withRetry((abortSignal) =>
+            ai.models.generateContent({
+                ...request,
+                config: { ...request.config, abortSignal }
+            }), {
+            signal,
+            timeoutMs: TTS_TIMEOUT_MS,
+            retries: 0,
+            label: "Gemini TTS"
+        });
 
         const audio = audioFromResponse(response);
 
@@ -275,13 +422,15 @@ export async function testGemini() {
 
     const model = getSelectedModel();
 
-    const response = await ai.models.generateContent({
+    const response = await withRetry((abortSignal) => ai.models.generateContent({
 
         model,
 
-        contents: "Say Hello"
+        contents: "Say Hello",
 
-    });
+        config: { abortSignal }
+
+    }), { timeoutMs: SHORT_TIMEOUT_MS, retries: 0, label: "Gemini test" });
 
     return response.text;
 }
